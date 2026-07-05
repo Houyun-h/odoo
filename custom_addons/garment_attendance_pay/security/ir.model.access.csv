@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_garment_attendance_rule_user,garment.attendance.rule.user,model_garment_attendance_rule,base.group_user,1,1,1,1
+access_garment_pay_rule_user,garment.pay.rule.user,model_garment_pay_rule,base.group_user,1,1,1,1
+access_garment_attendance_raw_user,garment.attendance.raw.user,model_garment_attendance_raw,base.group_user,1,1,1,1
+access_garment_daily_wage_user,garment.daily.wage.user,model_garment_daily_wage,base.group_user,1,1,1,1
+access_garment_inventory_item_user,garment.inventory.item.user,model_garment_inventory_item,base.group_user,1,1,1,1
+access_garment_inventory_move_user,garment.inventory.move.user,model_garment_inventory_move,base.group_user,1,1,1,1
+access_garment_warehouse_location_user,garment.warehouse.location.user,model_garment_warehouse_location,base.group_user,1,1,1,1
+access_garment_stock_document_user,garment.stock.document.user,model_garment_stock_document,base.group_user,1,1,1,1
+access_garment_purchase_item_user,garment.purchase.item.user,model_garment_purchase_item,base.group_user,1,1,1,1
+access_garment_purchase_document_user,garment.purchase.document.user,model_garment_purchase_document,base.group_user,1,1,1,1
+access_garment_purchase_move_user,garment.purchase.move.user,model_garment_purchase_move,base.group_user,1,1,1,1
+access_garment_attendance_exception_user,garment.attendance.exception.user,model_garment_attendance_exception,base.group_user,1,1,1,1
+access_garment_config_option_user,garment.config.option.user,model_garment_config_option,base.group_user,1,1,1,1

@@ -1,0 +1,1048 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="garment_attendance_pay.GarmentApp">
+        <main class="g-app">
+            <aside class="g-sidebar">
+                <div class="g-brand">
+                    <div class="g-brand-mark">裁</div>
+                    <div>
+                        <strong>服装生产管理</strong>
+                        <span>员工 · 考勤 · 工资 · 仓库</span>
+                    </div>
+                </div>
+                <nav class="g-nav">
+                    <button t-att-class="state.activeView === 'dashboard' ? 'active' : ''" t-on-click="() => this.setView('dashboard')">首页</button>
+                    <button t-if="permissions.can_manage_employees || permissions.can_manage_settings" t-att-class="state.activeView === 'people' ? 'active' : ''" t-on-click="() => this.setView('people')">员工管理</button>
+                    <button t-if="permissions.can_manage_attendance" t-att-class="state.activeView === 'attendance' ? 'active' : ''" t-on-click="() => this.setView('attendance')">考勤计算</button>
+                    <button t-if="permissions.can_manage_payroll" t-att-class="state.activeView === 'wages' ? 'active' : ''" t-on-click="() => this.setView('wages')">工资</button>
+                    <button t-if="permissions.can_manage_warehouse" t-att-class="state.activeView === 'product_inventory' ? 'active' : ''" t-on-click="() => this.setView('product_inventory')">产品库存</button>
+                    <button t-if="permissions.can_manage_warehouse" t-att-class="state.activeView === 'purchase_inventory' ? 'active' : ''" t-on-click="() => this.setView('purchase_inventory')">进货库存</button>
+                    <button t-if="permissions.can_manage_warehouse" t-att-class="state.activeView === 'warehouse_locations' ? 'active' : ''" t-on-click="() => this.setView('warehouse_locations')">库位管理</button>
+                    <button t-if="permissions.can_manage_settings" t-att-class="state.activeView === 'settings' ? 'active' : ''" t-on-click="() => this.setView('settings')">系统设置</button>
+                </nav>
+                <button class="g-logout" t-on-click="logout">退出登录</button>
+            </aside>
+            <section class="g-main">
+                <header class="g-topbar">
+                    <div>
+                        <span class="g-crumb" t-out="pageCrumb"/>
+                        <h1 t-out="pageTitle"/>
+                    </div>
+                    <button class="g-refresh" t-on-click="loadData">刷新数据</button>
+                </header>
+
+                <div t-if="state.error" class="g-error" t-out="state.error"/>
+                <div t-if="state.loading" class="g-loading">正在加载业务数据...</div>
+
+                <div t-if="!state.loading" class="g-content">
+                    <section t-if="state.activeView === 'dashboard'" class="g-cards">
+                        <article t-foreach="cardEntries" t-as="card" t-key="card[0]" class="g-card">
+                            <span t-out="card[0]"/>
+                            <strong t-out="card[1]"/>
+                        </article>
+                    </section>
+                    <div t-if="state.notice" class="g-notice" t-out="state.notice"/>
+                    <section t-if="state.activeView !== 'dashboard' &amp;&amp; state.activeView !== 'settings' &amp;&amp; state.activeView !== 'warehouse' &amp;&amp; state.activeView !== 'product_inventory' &amp;&amp; state.activeView !== 'product_documents' &amp;&amp; state.activeView !== 'purchase_inventory' &amp;&amp; state.activeView !== 'purchase_documents' &amp;&amp; state.activeView !== 'warehouse_locations' &amp;&amp; state.activeView !== 'employee_detail' &amp;&amp; state.activeView !== 'attendance_rule'" class="g-tools">
+                        <input t-model="state.keyword" placeholder="搜索日期、员工ID、姓名、状态"/>
+                        <div t-if="state.activeView === 'attendance' || state.activeView === 'wages'" class="g-date-picker">
+                            <button class="g-date-trigger" t-on-click="toggleCalendar">
+                                <t t-out="dateSelectionLabel"/>
+                            </button>
+                            <div t-if="state.calendarOpen" class="g-calendar-popover">
+                                <div class="g-calendar-head">
+                                    <button t-on-click="previousCalendarMonth">‹</button>
+                                    <strong t-out="calendarMonthLabel"/>
+                                    <button t-on-click="nextCalendarMonth">›</button>
+                                </div>
+                                <div class="g-calendar-weekdays">
+                                    <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+                                </div>
+                                <div class="g-calendar-grid">
+                                    <button t-foreach="calendarDays" t-as="day" t-key="day.iso" t-att-class="calendarDayClass(day)" t-on-click="() => this.selectCalendarDate(day.iso)">
+                                        <t t-out="day.day"/>
+                                    </button>
+                                </div>
+                                <div class="g-calendar-foot">
+                                    <button t-on-click="startNewDateRange">重选</button>
+                                    <button t-on-click="resetDateSelection">今天</button>
+                                    <button class="primary" t-on-click="applyCalendarSelection">确定</button>
+                                </div>
+                                <div t-if="state.extraDates.length" class="g-calendar-extra">
+                                    <span>额外日期</span>
+                                    <button t-foreach="state.extraDates" t-as="date" t-key="date" t-on-click="() => this.selectCalendarDate(date)">
+                                        <t t-out="date"/> ×
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <select t-if="state.activeView === 'wages'" t-model="state.wageState" t-on-change="changeWorkDate">
+                            <option value="draft">待复核</option>
+                            <option value="confirmed">复核完成</option>
+                            <option value="all">全部工资</option>
+                        </select>
+                        <select t-if="statusOptions.length" t-model="state.statusFilter">
+                            <option value="">全部状态</option>
+                            <option t-foreach="statusOptions" t-as="status" t-key="status" t-att-value="status" t-out="status"/>
+                        </select>
+                        <button t-on-click="exportCurrentTable">导出当前列表</button>
+                        <span>第 <t t-out="state.page"/> / <t t-out="totalPages"/> 页</span>
+                        <button t-on-click="() => state.page = Math.max(1, state.page - 1)">上一页</button>
+                        <button t-on-click="() => state.page = Math.min(totalPages, state.page + 1)">下一页</button>
+                    </section>
+
+                    <section t-if="state.activeView === 'dashboard'" class="g-finance-strip">
+                        <div class="g-finance-item">
+                            <strong t-out="state.data.finance_summary['总资产'] || '¥0.00'"/>
+                            <span>总资产</span>
+                        </div>
+                        <span class="g-finance-op">=</span>
+                        <div class="g-finance-item">
+                            <strong t-out="state.data.finance_summary['账户余额'] || '¥0.00'"/>
+                            <span>账户余额</span>
+                        </div>
+                        <span class="g-finance-op">+</span>
+                        <div class="g-finance-item">
+                            <strong t-out="state.data.finance_summary['库存总额'] || '¥0.00'"/>
+                            <span>库存总额</span>
+                        </div>
+                        <span class="g-finance-op">+</span>
+                        <div class="g-finance-item">
+                            <strong t-out="state.data.finance_summary['应收欠款'] || '¥0.00'"/>
+                            <span>应收欠款</span>
+                        </div>
+                        <span class="g-finance-op">-</span>
+                        <div class="g-finance-item">
+                            <strong t-out="state.data.finance_summary['应付欠款'] || '¥0.00'"/>
+                            <span>应付欠款</span>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'dashboard'" class="g-analysis-grid">
+                        <div class="g-panel g-analysis-panel">
+                            <div class="g-analysis-head">
+                                <div>
+                                    <strong>库存周转分析</strong>
+                                    <span>本月</span>
+                                </div>
+                                <button class="g-link-button" t-on-click="() => this.setView('warehouse')">详情</button>
+                            </div>
+                            <div class="g-analysis-body">
+                                <div class="g-analysis-metric">
+                                    <span>本期出库数量</span>
+                                    <strong t-out="state.data.inventory_analysis['本期出库数量'] || '0'"/>
+                                </div>
+                                <div class="g-analysis-divider"/>
+                                <div class="g-analysis-metric">
+                                    <span>本期出库金额</span>
+                                    <strong t-out="state.data.inventory_analysis['本期出库金额'] || '¥0.00'"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="g-panel g-analysis-panel">
+                            <div class="g-analysis-head">
+                                <div>
+                                    <strong>库存积压分析</strong>
+                                    <span>本月</span>
+                                </div>
+                                <div class="g-analysis-actions">
+                                    <button>AI分析</button>
+                                    <button class="g-link-button" t-on-click="() => this.setView('warehouse')">详情</button>
+                                </div>
+                            </div>
+                            <div class="g-analysis-body">
+                                <div class="g-analysis-metric">
+                                    <span>积压数量</span>
+                                    <strong t-out="state.data.inventory_analysis['积压数量'] || '0'"/>
+                                    <small>较上期 <b t-out="state.data.inventory_analysis['积压较上期'] || '持平'"/></small>
+                                </div>
+                                <div class="g-analysis-divider"/>
+                                <div class="g-analysis-metric">
+                                    <span>资金占用</span>
+                                    <strong t-out="state.data.inventory_analysis['资金占用'] || '¥0.00'"/>
+                                    <small>较上期 <b t-out="state.data.inventory_analysis['积压较上期'] || '持平'"/></small>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'dashboard'" class="g-panel g-trend-panel">
+                        <div class="g-analysis-head">
+                            <div>
+                                <strong>收支趋势分析</strong>
+                                <span>本月</span>
+                            </div>
+                            <button class="g-link-button">详情</button>
+                        </div>
+                        <div class="g-empty-state">
+                            <div>
+                                <div class="g-empty-chart">
+                                    <span/>
+                                    <span/>
+                                    <i/>
+                                </div>
+                                <strong t-out="state.data.inventory_analysis['收支趋势状态'] || '暂无数据'"/>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'people'" class="g-panel">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>员工管理</span>
+                                <small>维护员工编号、部门、工种和在职状态；工资规则在系统设置中配置</small>
+                            </div>
+                            <div class="g-actions">
+                                <button t-if="permissions.can_manage_employees" class="primary" t-on-click="() => this.openEmployeeDetail()">新增员工</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>员工ID</th><th>姓名</th><th>部门</th><th>工种</th><th>状态</th><th>操作</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="pagedRows" t-as="row" t-key="row.id || row['员工ID'] || row['姓名']">
+                                    <td t-out="row['员工ID']"/>
+                                    <td t-out="row['姓名']"/>
+                                    <td t-out="row['部门']"/>
+                                    <td t-out="row['工种']"/>
+                                    <td><span class="g-status" t-out="row['状态']"/></td>
+                                    <td>
+                                        <select class="g-action-select" t-on-click.stop="" t-on-change="(ev) => { this.handleEmployeeAction(row, ev.target.value); ev.target.value = ''; }">
+                                            <option value="">操作</option>
+                                            <option value="detail">详情</option>
+                                            <option t-if="permissions.can_manage_employees" value="edit">编辑</option>
+                                            <option t-if="permissions.can_manage_employees" value="delete">删除</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+
+                    <section t-if="state.activeView === 'employee_detail'" class="g-panel g-employee-detail">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>员工档案</span>
+                                <small>从员工管理进入；保存后返回员工列表</small>
+                            </div>
+                            <div class="g-actions">
+                                <button t-on-click="backToEmployees">返回</button>
+                                <button t-if="permissions.can_manage_employees" class="primary" t-on-click="saveEmployeeDetail">保存</button>
+                            </div>
+                        </div>
+                        <div class="g-employee-profile">
+                            <div class="g-avatar">
+                                <img t-if="state.selectedEmployee" t-att-src="state.selectedEmployee['头像']" alt="头像"/>
+                                <span t-else="">新</span>
+                            </div>
+                            <div>
+                                <strong t-out="state.employeeForm.name || '新员工'"/>
+                                <span><t t-out="state.employeeForm.employee_code || '未分配员工ID'"/> · <t t-out="state.employeeForm.status || '在职'"/></span>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>基础信息</h2>
+                            <div class="g-detail-form">
+                                <label><span>员工ID *</span><input t-model="state.employeeForm.employee_code" placeholder="800026"/></label>
+                                <label><span>姓名 *</span><input t-model="state.employeeForm.name" placeholder="张三"/></label>
+                                <label>
+                                    <span>部门 *</span>
+                                    <select t-model="state.employeeForm.department">
+                                        <option value="">请选择部门</option>
+                                        <option t-foreach="settingsData.departments || []" t-as="department" t-key="department.id" t-att-value="department['名称']" t-out="department['名称']"/>
+                                    </select>
+                                </label>
+                                <label><span>状态 *</span><select t-model="state.employeeForm.status"><option value="在职">在职</option><option value="停用">停用</option></select></label>
+                                <label>
+                                    <span>工种</span>
+                                    <select t-model="state.employeeForm.job_title">
+                                        <option value="">请选择工种</option>
+                                        <option t-foreach="settingsData.job_types || []" t-as="job" t-key="job.id" t-att-value="job['名称']" t-out="job['名称']"/>
+                                    </select>
+                                </label>
+                                <label><span>职位</span><input t-model="state.employeeForm.position" placeholder="组长"/></label>
+                                <label><span>等级</span><input t-model="state.employeeForm.grade" placeholder="A"/></label>
+                                <label><span>入职时间</span><input type="date" t-model="state.employeeForm.entry_date"/></label>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>联系信息</h2>
+                            <div class="g-detail-form">
+                                <label><span>手机</span><input t-model="state.employeeForm.mobile_phone" placeholder="13800000000"/></label>
+                                <label><span>工作电话</span><input t-model="state.employeeForm.work_phone" placeholder="0571-000000"/></label>
+                                <label><span>邮箱</span><input t-model="state.employeeForm.work_email" placeholder="name@example.com"/></label>
+                                <label class="wide"><span>地址</span><input t-model="state.employeeForm.private_address" placeholder="未填写"/></label>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>组织关系</h2>
+                            <div class="g-detail-form">
+                                <label><span>直属领导</span><input t-model="state.employeeForm.manager" placeholder="主管姓名"/></label>
+                                <label><span>导师/带教人</span><input t-model="state.employeeForm.coach" placeholder="师傅姓名"/></label>
+                                <label><span>工作地点</span><input t-model="state.employeeForm.work_location" placeholder="一号厂房"/></label>
+                                <label><span>工作时间</span><input t-model="state.employeeForm.work_schedule" placeholder="标准 8 小时"/></label>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>工资规则</h2>
+                            <div class="g-detail-form">
+                                <label>
+                                    <span>工资类型</span>
+                                    <select t-model="state.employeeForm.pay_type">
+                                        <option value="hourly">计时</option>
+                                        <option value="piece">计件</option>
+                                        <option value="fixed">固定工资</option>
+                                    </select>
+                                </label>
+                                <label><span>时薪</span><input type="number" min="0" step="0.01" t-model="state.employeeForm.hourly_rate"/></label>
+                                <label><span>件薪</span><input type="number" min="0" step="0.01" t-model="state.employeeForm.piece_rate"/></label>
+                                <label><span>固定工资</span><input type="number" min="0" step="0.01" t-model="state.employeeForm.fixed_salary"/></label>
+                                <label>
+                                    <span>固定工资周期</span>
+                                    <select t-model="state.employeeForm.fixed_salary_period">
+                                        <option value="daily">按天</option>
+                                        <option value="monthly">按月</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'attendance'" class="g-panel">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>考勤计算</span>
+                                <small>导入打卡数据，先处理异常，再勾选正常记录计算工资</small>
+                            </div>
+                            <div class="g-actions">
+                                <button t-on-click="openAttendanceRule">考勤规则</button>
+                                <button t-on-click="() => this.createManualAttendance()">新增考勤</button>
+                                <button t-on-click="() => this.importAttendanceTable()">导入表格</button>
+                                <button t-on-click="() => this.validateAttendance()">检查异常</button>
+                                <button t-if="(state.data.exceptions || []).length" t-on-click="() => this.exportAttendanceExceptions()">导出异常</button>
+                                <button t-on-click="() => this.toggleAllAttendance()">
+                                    <t t-out="isAllAttendanceSelected ? '取消全部' : '选择全部'"/>
+                                </button>
+                                <button t-on-click="() => this.deleteSelectedAttendance()">删除选中</button>
+                                <button class="primary" t-on-click="() => this.calculateSelectedWages()">
+                                    计算选中工资<t t-if="selectedRawIds.length">（<t t-out="selectedRawIds.length"/>）</t>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="g-formbar g-formbar-wide">
+                            <label><span>日期</span><input type="date" t-model="state.attendanceForm.work_date"/></label>
+                            <label><span>姓名</span><input t-model="state.attendanceForm.name" placeholder="张三"/></label>
+                            <label><span>员工ID</span><input t-model="state.attendanceForm.employee_code" placeholder="800901"/></label>
+                            <label><span>早班签到</span><input t-model="state.attendanceForm.morning_check_in" placeholder="08:30"/></label>
+                            <label><span>早班签离</span><input t-model="state.attendanceForm.morning_check_out" placeholder="12:30"/></label>
+                            <label><span>晚班签到</span><input t-model="state.attendanceForm.evening_check_in" placeholder="13:30"/></label>
+                            <label><span>晚班签离</span><input t-model="state.attendanceForm.evening_check_out" placeholder="21:30"/></label>
+                            <label><span>计件数量</span><input type="number" min="0" step="1" t-model="state.attendanceForm.piece_quantity"/></label>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" t-att-checked="isPagedAttendanceSelected" t-on-change="(ev) => this.togglePagedAttendance(ev.target.checked)"/></th>
+                                    <th>日期</th><th>员工ID</th><th>姓名</th><th>早班签到</th><th>早班签离</th><th>晚班签到</th><th>晚班签离</th><th>工资类型</th><th>取整规则</th><th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="pagedRows" t-as="row" t-key="row.id || row['员工ID'] + row['日期'] + row['早班签到']">
+                                    <td>
+                                        <input type="checkbox" t-att-checked="state.selectedRawIds[row.id]" t-on-change="() => this.toggleRaw(row.id)"/>
+                                    </td>
+                                    <td t-out="row['日期']"/>
+                                    <td t-out="row['员工ID']"/>
+                                    <td t-out="row['姓名']"/>
+                                    <td t-out="row['早班签到']"/>
+                                    <td t-out="row['早班签离']"/>
+                                    <td t-out="row['晚班签到']"/>
+                                    <td t-out="row['晚班签离']"/>
+                                    <td t-out="row['工资类型']"/>
+                                    <td t-out="row['取整规则']"/>
+                                    <td><span class="g-status" t-out="row['状态']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="g-subpanel g-exception-summary">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>待处理异常：<t t-out="(state.data.exceptions || []).length"/> 条</strong>
+                                    <span>异常不在页面展开，点击导出异常下载原始数据和异常原因。</span>
+                                </div>
+                                <button class="g-small-button" t-if="(state.data.exceptions || []).length" t-on-click="() => this.exportAttendanceExceptions()">导出异常</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'attendance_rule'" class="g-panel g-employee-detail">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>考勤规则</span>
+                                <small>设置规定上下班时间、取整规则和扣款规则；保存后返回考勤计算</small>
+                            </div>
+                            <div class="g-actions">
+                                <button t-on-click="backToAttendance">返回</button>
+                                <button class="primary" t-on-click="saveAttendanceRule">保存</button>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>规定时间</h2>
+                            <div class="g-detail-form">
+                                <label><span>早班签到</span><input t-model="state.attendanceRuleForm.morning_start" placeholder="08:30"/></label>
+                                <label><span>早班签离</span><input t-model="state.attendanceRuleForm.morning_end" placeholder="12:30"/></label>
+                                <label><span>晚班签到</span><input t-model="state.attendanceRuleForm.evening_start" placeholder="13:30"/></label>
+                                <label><span>晚班签离</span><input t-model="state.attendanceRuleForm.evening_end" placeholder="21:30"/></label>
+                            </div>
+                        </div>
+                        <div class="g-detail-section">
+                            <h2>计算规则</h2>
+                            <div class="g-detail-form">
+                                <label>
+                                    <span>默认取整</span>
+                                    <select t-model="state.attendanceRuleForm.default_rounding">
+                                        <option value="none">不取整</option>
+                                        <option value="floor">向下取整</option>
+                                        <option value="ceil">向上取整</option>
+                                    </select>
+                                </label>
+                                <label><span>迟到扣款</span><input type="number" min="0" step="0.01" t-model="state.attendanceRuleForm.deduction_per_late"/></label>
+                                <label><span>早退扣款</span><input type="number" min="0" step="0.01" t-model="state.attendanceRuleForm.deduction_per_early_leave"/></label>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'wages'" class="g-panel">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>工资</span>
+                                <small>按单日、连续日期或多日点选查询工资；可复核确认并导出工资表</small>
+                            </div>
+                            <div class="g-actions">
+                                <button t-on-click="() => this.toggleAllWages()">
+                                    <t t-out="isAllWagesSelected ? '取消全部' : '选择全部'"/>
+                                </button>
+                                <button class="primary" t-on-click="() => this.confirmSelectedWages()">
+                                    复核确认<t t-if="selectedWageCount">（<t t-out="selectedWageCount"/>）</t>
+                                </button>
+                                <button t-on-click="() => this.rejectSelectedWages()">复核错误</button>
+                                <button t-on-click="() => this.exportPayroll()">导出工资表</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" t-att-checked="isPagedWagesSelected" t-on-change="(ev) => this.togglePagedWages(ev.target.checked)"/></th>
+                                    <th>员工ID</th><th>姓名</th><th>日期</th><th>工资类型</th><th>原始工时</th><th>取整工时</th><th>计件数量</th><th>迟到</th><th>早退</th><th>工资</th><th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="pagedRows" t-as="row" t-key="row.id || row['员工ID'] + row['日期']">
+                                    <td>
+                                        <input type="checkbox" t-att-checked="state.selectedWageIds[row.id]" t-on-change="() => this.toggleWage(row.id)"/>
+                                    </td>
+                                    <td t-out="row['员工ID']"/>
+                                    <td t-out="row['姓名']"/>
+                                    <td t-out="row['日期']"/>
+                                    <td t-out="row['工资类型']"/>
+                                    <td t-out="row['原始工时']"/>
+                                    <td t-out="row['出勤时长']"/>
+                                    <td t-out="row['计件数量']"/>
+                                    <td t-out="row['迟到']"/>
+                                    <td t-out="row['早退']"/>
+                                    <td t-out="row['工资']"/>
+                                    <td><span class="g-status" t-out="row['复核状态']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+
+                    <section t-if="state.activeView === 'product_inventory' || state.activeView === 'product_documents' || state.activeView === 'purchase_inventory' || state.activeView === 'purchase_documents' || state.activeView === 'warehouse_locations' || state.activeView === 'warehouse'" class="g-panel">
+                        <div t-if="state.activeView === 'product_inventory' || state.activeView === 'warehouse'">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>产品库存</strong>
+                                    <span>只管理成品、半成品和残次品，原辅料请到进货库存</span>
+                                </div>
+                                <div class="g-actions">
+                                    <button t-on-click="() => this.setView('product_documents')">出退货管理</button>
+                                    <button t-on-click="() => this.createInventoryItem()">新增产品</button>
+                                    <button class="primary" t-on-click="() => this.moveInventory('in')">入库</button>
+                                    <button t-on-click="() => this.moveInventory('out')">出库</button>
+                                    <button t-on-click="() => this.moveInventory('adjust')">盘点</button>
+                                </div>
+                            </div>
+                        <div class="g-formbar g-formbar-wide">
+                            <label><span>SKU</span><input t-model="state.inventoryForm.sku" placeholder="C-3004"/></label>
+                            <label><span>名称</span><input t-model="state.inventoryForm.name" placeholder="基础款短袖"/></label>
+                            <label>
+                                <span>分类</span>
+                                <select t-model="state.inventoryForm.category">
+                                    <option t-foreach="inventoryCategories" t-as="category" t-key="category" t-att-value="category" t-out="category"/>
+                                </select>
+                            </label>
+                            <label>
+                                <span>仓库</span>
+                                <select t-model="state.inventoryForm.warehouse">
+                                    <option value="">默认仓库</option>
+                                    <option t-foreach="productWarehouseOptions" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse['名称']" t-out="warehouse['名称']"/>
+                                </select>
+                            </label>
+                            <label><span>初始库存</span><input type="number" min="0" step="1" t-model="state.inventoryForm.quantity"/></label>
+                            <label><span>单价</span><input type="number" min="0" step="0.01" t-model="state.inventoryForm.unit_cost"/></label>
+                            <label><span>低库存阈值</span><input type="number" min="0" step="1" t-model="state.inventoryForm.low_threshold"/></label>
+                        </div>
+                        <div class="g-formbar">
+                            <label>
+                                <span>产品</span>
+                                <select t-att-value="state.selectedInventoryId || ''" t-on-change="(ev) => this.setInventoryItem(ev.target.value)">
+                                    <option value="">请选择产品</option>
+                                    <option t-foreach="state.data.inventory.items" t-as="row" t-key="row.id" t-att-value="row.id">
+                                        <t t-out="row['SKU']"/> / <t t-out="row['名称']"/>
+                                    </option>
+                                </select>
+                            </label>
+                            <label>
+                                <span>数量</span>
+                                <input type="number" min="0" step="1" t-model="state.inventoryQuantity"/>
+                            </label>
+                            <label>
+                                <span>单号/备注</span>
+                                <input t-model="state.inventoryReference" placeholder="例如：采购入库、工单领料、盘点"/>
+                            </label>
+                        </div>
+                        <div class="g-tools g-inner-tools">
+                            <input t-model="state.inventoryKeyword" placeholder="搜索产品 SKU、名称、分类、仓库"/>
+                            <span>库存第 <t t-out="state.page"/> / <t t-out="inventoryTotalPages"/> 页</span>
+                            <button t-on-click="() => state.page = Math.max(1, state.page - 1)">上一页</button>
+                            <button t-on-click="() => state.page = Math.min(inventoryTotalPages, state.page + 1)">下一页</button>
+                        </div>
+                        <div t-if="editingInventoryRow" class="g-edit-toolbar">
+                            <div>
+                                <strong>正在编辑产品</strong>
+                                <span><t t-out="editingInventoryRow['SKU']"/> / <t t-out="editingInventoryRow['名称']"/></span>
+                            </div>
+                            <div class="g-row-actions">
+                                <button class="g-small-button primary" t-on-click="() => this.saveInventoryItem(editingInventoryRow)">保存修改</button>
+                                <button class="g-small-button" t-on-click="() => this.cancelEditInventory()">取消编辑</button>
+                            </div>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr><th>SKU</th><th>名称</th><th>分类</th><th>仓库</th><th>库存</th><th>低库存阈值</th><th>单价</th><th>库存总值</th><th>状态</th><th>操作</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="pagedInventoryRows" t-as="row" t-key="row.id || row['SKU']" t-att-class="state.selectedInventoryId === row.id ? 'selected' : ''" t-on-click="() => this.setInventoryItem(row.id)">
+                                    <td>
+                                        <input t-if="state.editingInventoryId === row.id" class="g-cell-input" t-model="state.inventoryEdit.sku"/>
+                                        <t t-else="" t-out="row['SKU']"/>
+                                    </td>
+                                    <td>
+                                        <input t-if="state.editingInventoryId === row.id" class="g-cell-input" t-model="state.inventoryEdit.name"/>
+                                        <t t-else="" t-out="row['名称']"/>
+                                    </td>
+                                    <td>
+                                        <select t-if="state.editingInventoryId === row.id" class="g-cell-input" t-model="state.inventoryEdit.category">
+                                            <option t-foreach="inventoryCategories" t-as="category" t-key="category" t-att-value="category" t-out="category"/>
+                                        </select>
+                                        <t t-else="" t-out="row['分类']"/>
+                                    </td>
+                                    <td>
+                                        <select t-if="state.editingInventoryId === row.id" class="g-cell-input" t-model="state.inventoryEdit.warehouse">
+                                            <option t-foreach="productWarehouseOptions" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse['名称']" t-out="warehouse['名称']"/>
+                                        </select>
+                                        <t t-else="" t-out="row['仓库']"/>
+                                    </td>
+                                    <td>
+                                        <input t-if="state.editingInventoryId === row.id" class="g-cell-input g-cell-number" type="number" min="0" step="1" t-model="state.inventoryEdit.quantity"/>
+                                        <t t-else="" t-out="row['库存']"/>
+                                    </td>
+                                    <td>
+                                        <input t-if="state.editingInventoryId === row.id" class="g-cell-input g-cell-number" type="number" min="0" step="1" t-model="state.inventoryEdit.low_threshold"/>
+                                        <t t-else="" t-out="row['低库存阈值']"/>
+                                    </td>
+                                    <td>
+                                        <input t-if="state.editingInventoryId === row.id" class="g-cell-input g-cell-number" type="number" min="0" step="0.01" t-model="state.inventoryEdit.unit_cost"/>
+                                        <t t-else="" t-out="row['单价']"/>
+                                    </td>
+                                    <td t-out="row['库存总值']"/>
+                                    <td><span class="g-status" t-out="row['库存状态']"/></td>
+                                    <td>
+                                        <div t-if="state.editingInventoryId === row.id" class="g-row-actions">
+                                            <button class="g-small-button" t-on-click.stop="() => this.saveInventoryItem(row)">保存</button>
+                                            <button class="g-small-button" t-on-click.stop="() => this.cancelEditInventory()">取消</button>
+                                        </div>
+                                        <select t-else="" class="g-action-select" t-on-click.stop="" t-on-change="(ev) => { this.handleInventoryAction(row, ev.target.value); ev.target.value = ''; }">
+                                            <option value="">操作</option>
+                                            <option value="edit">编辑</option>
+                                            <option value="delete">删除</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="g-subpanel" t-if="(state.data.inventory.moves || []).length">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>库存流水</strong>
+                                    <span>支持按日期、SKU、名称、类型、数量、单号搜索并导出</span>
+                                </div>
+                                <button class="g-small-button" t-on-click="() => this.exportInventoryMoves()">导出流水</button>
+                            </div>
+                            <div class="g-tools g-inner-tools">
+                                <input t-model="state.moveKeyword" placeholder="搜索流水"/>
+                                <span>流水第 <t t-out="state.movePage"/> / <t t-out="moveTotalPages"/> 页</span>
+                                <button t-on-click="() => state.movePage = Math.max(1, state.movePage - 1)">上一页</button>
+                                <button t-on-click="() => state.movePage = Math.min(moveTotalPages, state.movePage + 1)">下一页</button>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>日期</th><th>SKU</th><th>名称</th><th>类型</th><th>数量</th><th>单号</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="pagedInventoryMoves" t-as="row" t-key="row.id || row['SKU'] + row['日期'] + row['单号']">
+                                        <td t-out="row['日期']"/>
+                                        <td t-out="row['SKU']"/>
+                                        <td t-out="row['名称']"/>
+                                        <td t-out="row['类型']"/>
+                                        <td t-out="row['数量']"/>
+                                        <td t-out="row['单号']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        </div>
+                        <div t-if="state.activeView === 'product_documents'">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>出退货</strong>
+                                    <span>记录订单出货、客户退货和对账信息，只选择产品库存里的商品</span>
+                                </div>
+                                <div class="g-actions">
+                                    <button t-on-click="() => this.setView('product_inventory')">返回产品库存</button>
+                                    <button class="primary" t-on-click="() => this.saveStockDocument('sale_out')">
+                                        <t t-out="state.editingStockDocumentId ? '保存出货' : '新增出货'"/>
+                                    </button>
+                                    <button t-on-click="() => this.saveStockDocument('sale_return')">
+                                        <t t-out="state.editingStockDocumentId ? '保存退货' : '新增退货'"/>
+                                    </button>
+                                    <button t-if="state.editingStockDocumentId" t-on-click="() => this.cancelEditStockDocument()">取消编辑</button>
+                                    <button t-on-click="() => this.exportStockDocuments()">导出</button>
+                                </div>
+                            </div>
+                            <div class="g-formbar g-formbar-wide">
+                                <label><span>业务日期</span><input type="date" t-model="state.stockDocumentForm.business_date"/></label>
+                                <label><span>单据编号</span><input t-model="state.stockDocumentForm.document_no" placeholder="留空自动生成"/></label>
+                                <label><span>关联订单号</span><input t-model="state.stockDocumentForm.related_order_no" placeholder="订单号"/></label>
+                                <label><span>客户名称</span><input t-model="state.stockDocumentForm.customer_name" placeholder="客户"/></label>
+                                <label>
+                                    <span>商品类型</span>
+                                    <select t-model="state.stockDocumentForm.product_kind">
+                                        <option value="order">订单</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>产品</span>
+                                    <select t-att-value="state.stockDocumentForm.item_id || ''" t-on-change="(ev) => this.setStockDocumentItem(ev.target.value)">
+                                        <option value="">请选择产品</option>
+                                        <option t-foreach="state.data.inventory.items" t-as="row" t-key="row.id" t-att-value="row.id">
+                                            <t t-out="row['SKU']"/> / <t t-out="row['名称']"/>
+                                        </option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>仓库</span>
+                                    <select t-model="state.stockDocumentForm.warehouse_id">
+                                        <option value="">默认仓库</option>
+                                        <option t-foreach="productWarehouseOptions" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse.id" t-out="warehouse['名称']"/>
+                                    </select>
+                                </label>
+                                <label><span>数量</span><input type="number" min="0" step="1" t-model="state.stockDocumentForm.quantity"/></label>
+                                <label><span>单价</span><input type="number" min="0" step="0.01" t-model="state.stockDocumentForm.unit_price"/></label>
+                                <label><span>折扣金额</span><input type="number" min="0" step="0.01" t-model="state.stockDocumentForm.discount_amount"/></label>
+                                <label><span>实付金额</span><input type="number" min="0" step="0.01" t-model="state.stockDocumentForm.paid_amount"/></label>
+                                <label>
+                                    <span>结算方式</span>
+                                    <select t-model="state.stockDocumentForm.payment_method">
+                                        <option value="cash">现金</option>
+                                        <option value="bank">银行转账</option>
+                                        <option value="wechat">微信</option>
+                                        <option value="alipay">支付宝</option>
+                                        <option value="credit">欠款</option>
+                                    </select>
+                                </label>
+                                <label class="g-checkbox-label"><input type="checkbox" t-model="state.stockDocumentForm.need_invoice"/> 需要发票</label>
+                                <label class="wide"><span>备注</span><input t-model="state.stockDocumentForm.note" placeholder="备注信息"/></label>
+                            </div>
+                            <div class="g-tools g-inner-tools">
+                                <input t-model="state.stockDocumentKeyword" placeholder="搜索单号、客户、产品、备注"/>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>操作</th><th>业务日期</th><th>单据类型</th><th>单据编号</th><th>关联订单号</th><th>往来单位</th><th>商品类型</th><th>出退货商品</th><th>数量</th><th>折扣金额</th><th>应付金额</th><th>实付金额</th><th>本单欠款</th><th>结算方式</th><th>需要发票</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="stockDocumentRows" t-as="row" t-key="row.id" t-att-class="state.editingStockDocumentId === row.id ? 'selected' : ''">
+                                        <td>
+                                            <select class="g-action-select" t-on-change="(ev) => { this.handleStockDocumentAction(row, ev.target.value); ev.target.value = ''; }">
+                                                <option value="">操作</option>
+                                                <option value="edit">编辑</option>
+                                                <option value="delete">删除</option>
+                                            </select>
+                                        </td>
+                                        <td t-out="row['业务日期']"/><td t-out="row['单据类型']"/><td t-out="row['单据编号']"/><td t-out="row['关联订单号']"/><td t-out="row['往来单位']"/><td t-out="row['商品类型']"/><td t-out="row['出退货商品']"/><td t-out="row['数量']"/><td t-out="row['折扣金额']"/><td t-out="row['应付金额']"/><td t-out="row['实付金额']"/><td t-out="row['本单欠款']"/><td t-out="row['结算方式']"/><td t-out="row['需要发票']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div t-if="state.activeView === 'purchase_inventory'">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>进货库存</strong>
+                                    <span>管理主料、辅料、面料和采购类商品，和产品库存分开</span>
+                                </div>
+                                <div class="g-actions">
+                                    <button t-on-click="() => this.setView('purchase_documents')">进退货管理</button>
+                                    <button t-on-click="() => this.createPurchaseInventoryItem()">新增商品</button>
+                                    <button class="primary" t-on-click="() => this.movePurchaseInventory('in')">入库</button>
+                                    <button t-on-click="() => this.movePurchaseInventory('out')">出库</button>
+                                    <button t-on-click="() => this.movePurchaseInventory('adjust')">盘点</button>
+                                </div>
+                            </div>
+                            <div class="g-formbar g-formbar-wide">
+                                <label><span>SKU</span><input t-model="state.purchaseInventoryForm.sku" placeholder="M-1004"/></label>
+                                <label><span>名称</span><input t-model="state.purchaseInventoryForm.name" placeholder="弹力针织布"/></label>
+                                <label>
+                                    <span>分类</span>
+                                    <select t-model="state.purchaseInventoryForm.category">
+                                        <option t-foreach="purchaseCategories" t-as="category" t-key="category" t-att-value="category" t-out="category"/>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>仓库</span>
+                                    <select t-model="state.purchaseInventoryForm.warehouse">
+                                        <option value="">默认仓库</option>
+                                        <option t-foreach="purchaseWarehouseOptions" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse['名称']" t-out="warehouse['名称']"/>
+                                    </select>
+                                </label>
+                                <label><span>初始库存</span><input type="number" min="0" step="1" t-model="state.purchaseInventoryForm.quantity"/></label>
+                                <label><span>单价</span><input type="number" min="0" step="0.01" t-model="state.purchaseInventoryForm.unit_cost"/></label>
+                                <label><span>低库存阈值</span><input type="number" min="0" step="1" t-model="state.purchaseInventoryForm.low_threshold"/></label>
+                            </div>
+                            <div class="g-formbar">
+                                <label>
+                                    <span>商品</span>
+                                    <select t-att-value="state.selectedPurchaseInventoryId || ''" t-on-change="(ev) => this.setPurchaseInventoryItem(ev.target.value)">
+                                        <option value="">请选择商品</option>
+                                        <option t-foreach="state.data.purchase_inventory.items" t-as="row" t-key="row.id" t-att-value="row.id">
+                                            <t t-out="row['SKU']"/> / <t t-out="row['名称']"/>
+                                        </option>
+                                    </select>
+                                </label>
+                                <label><span>数量</span><input type="number" min="0" step="1" t-model="state.purchaseInventoryQuantity"/></label>
+                                <label><span>单号/备注</span><input t-model="state.purchaseInventoryReference" placeholder="例如：采购入库、退供应商、盘点"/></label>
+                            </div>
+                            <div class="g-tools g-inner-tools">
+                                <input t-model="state.inventoryKeyword" placeholder="搜索采购商品 SKU、名称、分类、仓库"/>
+                                <span>库存第 <t t-out="state.page"/> / <t t-out="purchaseInventoryTotalPages"/> 页</span>
+                                <button t-on-click="() => state.page = Math.max(1, state.page - 1)">上一页</button>
+                                <button t-on-click="() => state.page = Math.min(purchaseInventoryTotalPages, state.page + 1)">下一页</button>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>SKU</th><th>名称</th><th>分类</th><th>仓库</th><th>库存</th><th>低库存阈值</th><th>单价</th><th>库存总值</th><th>状态</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="pagedPurchaseInventoryRows" t-as="row" t-key="row.id || row['SKU']" t-att-class="state.selectedPurchaseInventoryId === row.id ? 'selected' : ''" t-on-click="() => this.setPurchaseInventoryItem(row.id)">
+                                        <td t-out="row['SKU']"/>
+                                        <td t-out="row['名称']"/>
+                                        <td t-out="row['分类']"/>
+                                        <td t-out="row['仓库']"/>
+                                        <td t-out="row['库存']"/>
+                                        <td t-out="row['低库存阈值']"/>
+                                        <td t-out="row['单价']"/>
+                                        <td t-out="row['库存总值']"/>
+                                        <td><span class="g-status" t-out="row['库存状态']"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div t-if="state.activeView === 'purchase_documents'">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>进退货</strong>
+                                    <span>记录订单、主料、辅料、采购相关支出和对账信息</span>
+                                </div>
+                                <div class="g-actions">
+                                    <button t-on-click="() => this.setView('purchase_inventory')">返回进货库存</button>
+                                    <button class="primary" t-on-click="() => this.savePurchaseDocument('purchase_in')">
+                                        <t t-out="state.editingPurchaseDocumentId ? '保存进货' : '新增进货'"/>
+                                    </button>
+                                    <button t-on-click="() => this.savePurchaseDocument('purchase_return')">
+                                        <t t-out="state.editingPurchaseDocumentId ? '保存退货' : '新增退货'"/>
+                                    </button>
+                                    <button t-if="state.editingPurchaseDocumentId" t-on-click="() => this.cancelEditPurchaseDocument()">取消编辑</button>
+                                    <button t-on-click="() => this.exportPurchaseDocuments()">导出</button>
+                                </div>
+                            </div>
+                            <div class="g-formbar g-formbar-wide">
+                                <label><span>业务日期</span><input type="date" t-model="state.purchaseDocumentForm.business_date"/></label>
+                                <label><span>单据编号</span><input t-model="state.purchaseDocumentForm.document_no" placeholder="留空自动生成"/></label>
+                                <label><span>关联订单号</span><input t-model="state.purchaseDocumentForm.related_order_no" placeholder="订单号"/></label>
+                                <label><span>供应商名称</span><input t-model="state.purchaseDocumentForm.supplier_name" placeholder="供应商"/></label>
+                                <label>
+                                    <span>商品类型</span>
+                                    <select t-model="state.purchaseDocumentForm.product_kind">
+                                        <option value="main_material">主料</option>
+                                        <option value="accessory">辅料</option>
+                                        <option value="fabric">面料</option>
+                                        <option value="purchase">采购</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>商品</span>
+                                    <select t-att-value="state.purchaseDocumentForm.item_id || ''" t-on-change="(ev) => this.setPurchaseDocumentItem(ev.target.value)">
+                                        <option value="">请选择商品</option>
+                                        <option t-foreach="state.data.purchase_inventory.items" t-as="row" t-key="row.id" t-att-value="row.id">
+                                            <t t-out="row['SKU']"/> / <t t-out="row['名称']"/>
+                                        </option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>仓库</span>
+                                    <select t-model="state.purchaseDocumentForm.warehouse_id">
+                                        <option value="">默认仓库</option>
+                                        <option t-foreach="purchaseWarehouseOptions" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse.id" t-out="warehouse['名称']"/>
+                                    </select>
+                                </label>
+                                <label><span>数量</span><input type="number" min="0" step="1" t-model="state.purchaseDocumentForm.quantity"/></label>
+                                <label><span>单价</span><input type="number" min="0" step="0.01" t-model="state.purchaseDocumentForm.unit_price"/></label>
+                                <label><span>折扣金额</span><input type="number" min="0" step="0.01" t-model="state.purchaseDocumentForm.discount_amount"/></label>
+                                <label><span>实付金额</span><input type="number" min="0" step="0.01" t-model="state.purchaseDocumentForm.paid_amount"/></label>
+                                <label>
+                                    <span>结算方式</span>
+                                    <select t-model="state.purchaseDocumentForm.payment_method">
+                                        <option value="cash">现金</option>
+                                        <option value="bank">银行转账</option>
+                                        <option value="wechat">微信</option>
+                                        <option value="alipay">支付宝</option>
+                                        <option value="credit">欠款</option>
+                                    </select>
+                                </label>
+                                <label class="g-checkbox-label"><input type="checkbox" t-model="state.purchaseDocumentForm.need_invoice"/> 需要发票</label>
+                                <label class="wide"><span>备注</span><input t-model="state.purchaseDocumentForm.note" placeholder="备注信息"/></label>
+                            </div>
+                            <div class="g-tools g-inner-tools">
+                                <input t-model="state.stockDocumentKeyword" placeholder="搜索单号、供应商、商品、备注"/>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>操作</th><th>业务日期</th><th>单据类型</th><th>单据编号</th><th>关联订单号</th><th>供应商名称</th><th>商品类型</th><th>进退货商品</th><th>数量</th><th>折扣金额</th><th>应付金额</th><th>实付金额</th><th>本单欠款</th><th>结算方式</th><th>需要发票</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="purchaseDocumentRows" t-as="row" t-key="row.id" t-att-class="state.editingPurchaseDocumentId === row.id ? 'selected' : ''">
+                                        <td>
+                                            <select class="g-action-select" t-on-change="(ev) => { this.handlePurchaseDocumentAction(row, ev.target.value); ev.target.value = ''; }">
+                                                <option value="">操作</option>
+                                                <option value="edit">编辑</option>
+                                                <option value="delete">删除</option>
+                                            </select>
+                                        </td>
+                                        <td t-out="row['业务日期']"/><td t-out="row['单据类型']"/><td t-out="row['单据编号']"/><td t-out="row['关联订单号']"/><td t-out="row['供应商名称']"/><td t-out="row['商品类型']"/><td t-out="row['进退货商品']"/><td t-out="row['数量']"/><td t-out="row['折扣金额']"/><td t-out="row['应付金额']"/><td t-out="row['实付金额']"/><td t-out="row['本单欠款']"/><td t-out="row['结算方式']"/><td t-out="row['需要发票']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div t-if="state.activeView === 'warehouse_locations'">
+                            <div class="g-subtitle g-subtitle-row">
+                                <div>
+                                    <strong>库位管理</strong>
+                                    <span>维护仓库编号、联系人和发货信息，供产品库存和进退货使用</span>
+                                </div>
+                                <div class="g-actions">
+                                    <button class="primary" t-on-click="() => this.saveWarehouse()">
+                                        <t t-out="state.editingWarehouseId ? '保存修改' : '新增仓库'"/>
+                                    </button>
+                                    <button t-if="state.editingWarehouseId" t-on-click="() => this.cancelEditWarehouse()">取消编辑</button>
+                                </div>
+                            </div>
+                            <div class="g-formbar g-formbar-wide">
+                                <label><span>编号</span><input t-model="state.warehouseForm.code" placeholder="MRCK"/></label>
+                                <label><span>名称</span><input t-model="state.warehouseForm.name" placeholder="默认仓库"/></label>
+                                <label><span>联系人</span><input t-model="state.warehouseForm.contact_name" placeholder="联系人"/></label>
+                                <label><span>联系电话</span><input t-model="state.warehouseForm.contact_phone" placeholder="电话"/></label>
+                                <label>
+                                    <span>用途</span>
+                                    <select t-model="state.warehouseForm.usage">
+                                        <option value="both">产品+进货</option>
+                                        <option value="product">产品库存</option>
+                                        <option value="purchase">进货库存</option>
+                                    </select>
+                                </label>
+                                <label>
+                                    <span>状态</span>
+                                    <select t-model="state.warehouseForm.active">
+                                        <option t-att-value="true">启用</option>
+                                        <option t-att-value="false">停用</option>
+                                    </select>
+                                </label>
+                                <label class="g-checkbox-label"><input type="checkbox" t-model="state.warehouseForm.is_default"/> 设为默认仓库</label>
+                                <label><span>邮箱</span><input t-model="state.warehouseForm.email" placeholder="邮箱"/></label>
+                                <label><span>邮编</span><input t-model="state.warehouseForm.zip_code" placeholder="邮编"/></label>
+                                <label class="wide"><span>联系地址</span><input t-model="state.warehouseForm.address" placeholder="地址"/></label>
+                                <label class="wide"><span>备注</span><input t-model="state.warehouseForm.note" placeholder="备注"/></label>
+                            </div>
+                            <div class="g-tools g-inner-tools">
+                                <input t-model="state.warehouseKeyword" placeholder="搜索编号、名称、联系人、电话"/>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>序号</th><th>操作</th><th>编号</th><th>名称</th><th>用途</th><th>联系人</th><th>联系电话</th><th>默认</th><th>状态</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="warehouseRows" t-as="row" t-key="row.id" t-att-class="state.editingWarehouseId === row.id ? 'selected' : ''">
+                                        <td t-out="row.id"/>
+                                        <td>
+                                            <select class="g-action-select" t-on-change="(ev) => { this.handleWarehouseAction(row, ev.target.value); ev.target.value = ''; }">
+                                                <option value="">操作</option>
+                                                <option value="edit">编辑</option>
+                                                <option value="delete">删除</option>
+                                            </select>
+                                        </td>
+                                        <td t-out="row['编号']"/><td t-out="row['名称']"/><td t-out="row['用途']"/><td t-out="row['联系人']"/><td t-out="row['联系电话']"/><td><span class="g-status" t-out="row['默认仓库'] ? '默认' : ''"/></td><td t-out="row['状态']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section t-if="state.activeView === 'settings'" class="g-panel g-settings">
+                        <div class="g-panel-title">
+                            <div>
+                                <span>系统设置</span>
+                                <small>维护权限角色、部门、工种和库存分类，供员工、考勤和仓库业务共用</small>
+                            </div>
+                        </div>
+                        <div class="g-subpanel">
+                            <div class="g-subtitle">
+                                <strong>权限管理</strong>
+                                <span>权限跟 Odoo 用户组打通；前端隐藏无权菜单，后端接口同时拦截无权写操作</span>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>模块</th><th>角色</th><th>权限说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="settingsData.permissions || []" t-as="row" t-key="row.id">
+                                        <td t-out="row['名称']"/>
+                                        <td t-out="row['角色']"/>
+                                        <td t-out="row['说明']"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="g-subpanel">
+                            <div class="g-subtitle">
+                                <strong>账号管理</strong>
+                                <span>老板/管理员维护财务、考勤、仓管账号；业务账号不能查看权限管理</span>
+                            </div>
+                            <div class="g-formbar">
+                                <label>
+                                    <span>角色</span>
+                                    <select t-model="state.accountForm.role">
+                                        <option value="attendance">考勤</option>
+                                        <option value="payroll">财务</option>
+                                        <option value="warehouse">仓管</option>
+                                    </select>
+                                </label>
+                                <label><span>账号名称</span><input t-model="state.accountForm.name" placeholder="例如：财务"/></label>
+                                <label><span>登录名</span><input t-model="state.accountForm.login" placeholder="例如：finance"/></label>
+                                <label><span>新密码</span><input type="password" t-model="state.accountForm.password" placeholder="留空则不修改"/></label>
+                                <label>
+                                    <span>状态</span>
+                                    <select t-model="state.accountForm.active">
+                                        <option t-att-value="true">启用</option>
+                                        <option t-att-value="false">停用</option>
+                                    </select>
+                                </label>
+                                <button class="primary" t-on-click="saveAccount">
+                                    <t t-out="state.accountForm.account_id ? '保存账号' : '新增账号'"/>
+                                </button>
+                                <button t-if="state.accountForm.account_id" t-on-click="resetAccountForm">取消编辑</button>
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr><th>角色</th><th>账号名称</th><th>登录名</th><th>状态</th><th>操作</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="settingsData.accounts || []" t-as="row" t-key="row.id">
+                                        <td t-out="row['角色']"/>
+                                        <td t-out="row['名称']"/>
+                                        <td t-out="row['登录名']"/>
+                                        <td><span class="g-status" t-out="row['状态']"/></td>
+                                        <td><button class="g-small-button" t-on-click="() => this.editAccount(row)">编辑账号/密码</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="g-subpanel">
+                            <div class="g-subtitle">
+                                <strong>基础配置</strong>
+                                <span>新增或停用后，会同步影响员工详情和库存下拉选项</span>
+                            </div>
+                            <div class="g-formbar">
+                                <label>
+                                    <span>配置类型</span>
+                                    <select t-model="state.configForm.config_type">
+                                        <option value="department">部门管理</option>
+                                        <option value="job_type">工种管理</option>
+                                        <option value="product_category">产品库存分类</option>
+                                        <option value="purchase_category">进货库存分类</option>
+                                    </select>
+                                </label>
+                                <label><span>名称</span><input t-model="state.configForm.name" placeholder="请输入名称"/></label>
+                                <label><span>排序</span><input type="number" step="1" t-model="state.configForm.sequence"/></label>
+                                <label>
+                                    <span>状态</span>
+                                    <select t-model="state.configForm.active">
+                                        <option t-att-value="true">启用</option>
+                                        <option t-att-value="false">停用</option>
+                                    </select>
+                                </label>
+                                <button class="primary" t-if="state.configForm.config_id" t-on-click="() => this.saveEditedConfigOption()">保存配置</button>
+                                <button class="primary" t-else="" t-on-click="() => this.saveConfigOption()">新增配置</button>
+                            </div>
+                            <div class="g-grid g-grid-two">
+                                <div t-foreach="settingsSections" t-as="section" t-key="section.key" class="g-config-card">
+                                    <div class="g-subtitle g-subtitle-row">
+                                        <div>
+                                            <strong t-out="section.title"/>
+                                            <span>共 <t t-out="section.rows.length"/> 项</span>
+                                        </div>
+                                        <button class="g-small-button" t-on-click="() => { state.configForm.config_type = section.type; state.configForm.name = ''; state.configForm.config_id = null; }">新增</button>
+                                    </div>
+                                    <table>
+                                        <thead>
+                                            <tr><th>名称</th><th>排序</th><th>状态</th><th>操作</th></tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="section.rows" t-as="row" t-key="row.id">
+                                                <td t-out="row['名称']"/>
+                                                <td t-out="row['排序']"/>
+                                                <td><span class="g-status" t-out="row['状态']"/></td>
+                                                <td>
+                                                    <button class="g-small-button" t-on-click="() => this.editConfigOption(row, section.type)">编辑</button>
+                                                    <button class="g-small-button" t-on-click="() => this.deleteConfigOption(row)">删除</button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </t>
+</templates>

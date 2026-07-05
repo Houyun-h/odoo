@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="garment_login_layout" inherit_id="web.login_layout" name="Garment ERP Login Layout">
+        <xpath expr="//t[@t-set='body_classname']" position="replace">
+            <t t-set="body_classname" t-value="'garment-login-body'"/>
+        </xpath>
+        <xpath expr="//div[hasclass('container', 'py-5')]" position="attributes">
+            <attribute name="class">garment-login-shell</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'o_database_list')]" position="attributes">
+            <attribute name="class">garment-login-card card border-0 mx-auto o_database_list</attribute>
+            <attribute name="style">max-width: 420px;</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('text-center', 'pb-3', 'border-bottom')]" position="replace">
+            <div class="garment-login-brand">
+                <div class="garment-login-mark">裁</div>
+                <div>
+                    <strong>服装生产管理</strong>
+                    <span>员工 · 考勤 · 工资 · 仓库</span>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('text-center', 'small', 'border-top')]" position="replace"/>
+        <xpath expr="//t[@t-call='web.frontend_layout']" position="inside">
+            <style>
+                .garment-login-body {
+                    min-height: 100vh;
+                    background: #eef2f6;
+                    color: #172033;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+                }
+                .garment-login-shell {
+                    min-height: 100vh;
+                    display: grid;
+                    place-items: center;
+                    padding: 32px 16px;
+                }
+                .garment-login-card {
+                    width: 100%;
+                    border-radius: 8px;
+                    box-shadow: 0 12px 30px rgba(21, 46, 79, 0.12);
+                    background: #fff;
+                }
+                .garment-login-card .card-body {
+                    padding: 26px;
+                }
+                .garment-login-brand {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding-bottom: 22px;
+                    margin-bottom: 22px;
+                    border-bottom: 1px solid #d8dee8;
+                }
+                .garment-login-mark {
+                    width: 42px;
+                    height: 42px;
+                    display: grid;
+                    place-items: center;
+                    border-radius: 7px;
+                    color: #fff;
+                    background: #2368aa;
+                    font-weight: 800;
+                    font-size: 20px;
+                }
+                .garment-login-brand strong,
+                .garment-login-brand span {
+                    display: block;
+                }
+                .garment-login-brand strong {
+                    font-size: 22px;
+                    line-height: 1.2;
+                }
+                .garment-login-brand span {
+                    margin-top: 4px;
+                    color: #6a7280;
+                    font-size: 14px;
+                }
+                .garment-login-card .btn-primary {
+                    --btn-bg: #2368aa;
+                    --btn-border-color: #2368aa;
+                    --btn-hover-bg: #195a96;
+                    --btn-hover-border-color: #195a96;
+                    background: #2368aa;
+                    border-color: #2368aa;
+                }
+                .garment-login-card .btn-link,
+                .garment-login-card a {
+                    color: #195a96;
+                }
+                .garment-login-card .form-control:focus {
+                    border-color: #2368aa;
+                    box-shadow: 0 0 0 0.2rem rgba(35, 104, 170, 0.18);
+                }
+            </style>
+        </xpath>
+    </template>
+
+    <template id="garment_login_form" inherit_id="web.login" name="Garment ERP Login Form" priority="64">
+        <xpath expr="//label[@for='login']" position="replace">
+            <label for="login" class="form-label d-flex justify-content-between">账号</label>
+        </xpath>
+        <xpath expr="//input[@name='login']" position="attributes">
+            <attribute name="placeholder">请输入账号</attribute>
+        </xpath>
+        <xpath expr="//label[@for='password']" position="replace">
+            <label for="password" class="form-label">密码</label>
+        </xpath>
+        <xpath expr="//input[@name='password']" position="attributes">
+            <attribute name="placeholder">输入密码</attribute>
+        </xpath>
+        <xpath expr="//button[@type='submit' and hasclass('btn-primary')]" position="replace">
+            <button type="submit" class="btn btn-primary">登录</button>
+        </xpath>
+        <xpath expr="//a[contains(@t-attf-href, '/web/signup') or contains(@href, '/web/signup')]" position="replace"/>
+        <xpath expr="//t[@t-call='web.login_oauth']" position="replace"/>
+    </template>
+
+    <template id="garment_app" name="Garment Production App">&lt;!DOCTYPE html&gt;
+        <html lang="zh-CN" class="garment-app-html">
+            <head>
+                <title>服装生产管理</title>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <script type="text/javascript">
+                    var odoo = {
+                        csrf_token: "<t t-esc="request.csrf_token(None)"/>",
+                        debug: "<t t-esc="debug"/>"
+                    };
+                </script>
+                <t t-call-assets="garment_attendance_pay.assets_app"/>
+            </head>
+            <body>
+                <div id="garment_app_root">
+                    <div class="garment-app-boot">服装生产管理</div>
+                </div>
+            </body>
+        </html>
+    </template>
+</odoo>

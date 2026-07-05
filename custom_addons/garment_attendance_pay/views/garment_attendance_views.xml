@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_garment_attendance_raw_list" model="ir.ui.view">
+        <field name="name">garment.attendance.raw.list</field>
+        <field name="model">garment.attendance.raw</field>
+        <field name="arch" type="xml">
+            <list string="考勤数据" default_order="work_date desc, employee_code">
+                <field name="work_date" string="日期"/>
+                <field name="employee_code" string="员工ID"/>
+                <field name="employee_name" string="姓名"/>
+                <field name="morning_check_in_raw" string="早班签到"/>
+                <field name="morning_check_out_raw" string="早班签离"/>
+                <field name="evening_check_in_raw" string="晚班签到"/>
+                <field name="evening_check_out_raw" string="晚班签离"/>
+                <field name="pay_type" string="工资类型"/>
+                <field name="hourly_rate" string="时薪"/>
+                <field name="piece_quantity" string="计件数量"/>
+                <field name="rounding" string="取整规则"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garment_attendance_raw_form" model="ir.ui.view">
+        <field name="name">garment.attendance.raw.form</field>
+        <field name="model">garment.attendance.raw</field>
+        <field name="arch" type="xml">
+            <form string="考勤数据">
+                <sheet>
+                    <group>
+                        <group string="员工信息">
+                            <field name="employee_id" string="员工"/>
+                            <field name="employee_code" string="员工ID"/>
+                            <field name="employee_name" string="姓名"/>
+                            <field name="work_date" string="日期"/>
+                        </group>
+                        <group string="工资设置快照">
+                            <field name="pay_type" string="工资类型"/>
+                            <field name="hourly_rate" string="时薪"/>
+                            <field name="piece_rate" string="件薪"/>
+                            <field name="piece_quantity" string="计件数量"/>
+                            <field name="rounding" string="取整规则"/>
+                        </group>
+                    </group>
+                    <group string="打卡时间">
+                        <field name="morning_check_in_raw" string="早班签到"/>
+                        <field name="morning_check_out_raw" string="早班签离"/>
+                        <field name="evening_check_in_raw" string="晚班签到"/>
+                        <field name="evening_check_out_raw" string="晚班签离"/>
+                    </group>
+                    <group string="原始数据">
+                        <field name="payload_json" string="上传数据" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_compute_selected_attendance_wages" model="ir.actions.server">
+        <field name="name">计算工资</field>
+        <field name="model_id" ref="model_garment_attendance_raw"/>
+        <field name="binding_model_id" ref="model_garment_attendance_raw"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_compute_wage()</field>
+    </record>
+
+    <record id="view_garment_attendance_raw_search" model="ir.ui.view">
+        <field name="name">garment.attendance.raw.search</field>
+        <field name="model">garment.attendance.raw</field>
+        <field name="arch" type="xml">
+            <search string="搜索考勤数据">
+                <field name="employee_name" string="姓名"/>
+                <field name="employee_code" string="员工ID"/>
+                <field name="work_date" string="日期"/>
+                <filter string="计时" name="pay_type_hourly" domain="[('pay_type', '=', 'hourly')]"/>
+                <filter string="计件" name="pay_type_piece" domain="[('pay_type', '=', 'piece')]"/>
+                <group>
+                    <filter string="日期" name="group_work_date" context="{'group_by': 'work_date'}"/>
+                    <filter string="员工" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                    <filter string="工资类型" name="group_pay_type" context="{'group_by': 'pay_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_garment_daily_wage_list" model="ir.ui.view">
+        <field name="name">garment.daily.wage.list</field>
+        <field name="model">garment.daily.wage</field>
+        <field name="arch" type="xml">
+            <list string="员工工资详情" default_order="work_date desc, employee_code" decoration-success="total_wage &gt; 0">
+                <field name="employee_code" string="员工ID"/>
+                <field name="employee_id" string="姓名"/>
+                <field name="work_date" string="日期"/>
+                <field name="worked_hours" string="出勤时长"/>
+                <field name="pay_type" string="工资类型"/>
+                <field name="piece_quantity" string="计件数量"/>
+                <field name="hourly_rate" string="时薪"/>
+                <field name="piece_rate" string="件薪"/>
+                <field name="late_count" string="迟到"/>
+                <field name="early_leave_count" string="早退"/>
+                <field name="deduction_amount" string="扣款"/>
+                <field name="total_wage" string="今日工资" sum="工资合计"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garment_daily_wage_form" model="ir.ui.view">
+        <field name="name">garment.daily.wage.form</field>
+        <field name="model">garment.daily.wage</field>
+        <field name="arch" type="xml">
+            <form string="工资计算结果">
+                <header>
+                    <button name="action_show_wage_payload" type="object" string="查看计算结果" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="员工与日期">
+                            <field name="employee_id" string="姓名"/>
+                            <field name="employee_code" string="员工ID"/>
+                            <field name="work_date" string="日期"/>
+                            <field name="pay_type" string="工资类型"/>
+                            <field name="rounding" string="取整规则"/>
+                        </group>
+                        <group string="工资结果">
+                            <field name="worked_hours" string="出勤时长"/>
+                            <field name="hourly_rate" string="时薪"/>
+                            <field name="piece_quantity" string="计件数量"/>
+                            <field name="piece_rate" string="件薪"/>
+                            <field name="piece_wage" string="计件工资"/>
+                            <field name="total_wage" string="今日工资"/>
+                        </group>
+                    </group>
+                    <group string="考勤异常与扣款预留">
+                        <field name="late_count" string="迟到次数"/>
+                        <field name="early_leave_count" string="早退次数"/>
+                        <field name="deduction_amount" string="扣款金额"/>
+                    </group>
+                    <group string="计算明细">
+                        <field name="detail_json" string="计算明细" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_garment_daily_wage_search" model="ir.ui.view">
+        <field name="name">garment.daily.wage.search</field>
+        <field name="model">garment.daily.wage</field>
+        <field name="arch" type="xml">
+            <search string="搜索工资">
+                <field name="employee_code" string="员工ID"/>
+                <field name="employee_id" string="姓名"/>
+                <field name="work_date" string="日期"/>
+                <filter string="已计算" name="computed" domain="[('total_wage', '&gt;', 0)]"/>
+                <filter string="有迟到" name="late" domain="[('late_count', '&gt;', 0)]"/>
+                <filter string="有早退" name="early_leave" domain="[('early_leave_count', '&gt;', 0)]"/>
+                <group>
+                    <filter string="日期" name="group_work_date" context="{'group_by': 'work_date'}"/>
+                    <filter string="员工" name="group_employee" context="{'group_by': 'employee_id'}"/>
+                    <filter string="工资类型" name="group_pay_type" context="{'group_by': 'pay_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_garment_attendance_rule_list" model="ir.ui.view">
+        <field name="name">garment.attendance.rule.list</field>
+        <field name="model">garment.attendance.rule</field>
+        <field name="arch" type="xml">
+            <list string="考勤规则">
+                <field name="name" string="规则名称"/>
+                <field name="morning_start" string="早班签到"/>
+                <field name="morning_end" string="早班签离"/>
+                <field name="evening_start" string="晚班签到"/>
+                <field name="evening_end" string="晚班签离"/>
+                <field name="default_rounding" string="默认取整"/>
+                <field name="deduction_per_late" string="迟到扣款"/>
+                <field name="deduction_per_early_leave" string="早退扣款"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garment_attendance_rule_form" model="ir.ui.view">
+        <field name="name">garment.attendance.rule.form</field>
+        <field name="model">garment.attendance.rule</field>
+        <field name="arch" type="xml">
+            <form string="考勤规则">
+                <sheet>
+                    <group>
+                        <field name="name" string="规则名称"/>
+                        <field name="active" string="启用"/>
+                    </group>
+                    <group string="签到时间配置">
+                        <group string="早班">
+                            <field name="morning_start" string="签到时间"/>
+                            <field name="morning_end" string="签离时间"/>
+                        </group>
+                        <group string="晚班">
+                            <field name="evening_start" string="签到时间"/>
+                            <field name="evening_end" string="签离时间"/>
+                        </group>
+                    </group>
+                    <group string="工资计算规则">
+                        <field name="default_rounding" string="默认取整"/>
+                        <field name="deduction_per_late" string="迟到扣款预留"/>
+                        <field name="deduction_per_early_leave" string="早退扣款预留"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_garment_pay_rule_list" model="ir.ui.view">
+        <field name="name">garment.pay.rule.list</field>
+        <field name="model">garment.pay.rule</field>
+        <field name="arch" type="xml">
+            <list string="员工工资规则">
+                <field name="employee_code" string="员工ID"/>
+                <field name="employee_id" string="姓名"/>
+                <field name="pay_type" string="工资类型"/>
+                <field name="hourly_rate" string="时薪"/>
+                <field name="piece_rate" string="件薪"/>
+                <field name="default_rounding" string="默认取整"/>
+                <field name="deduction_per_late" string="迟到扣款"/>
+                <field name="deduction_per_early_leave" string="早退扣款"/>
+                <field name="active" string="启用"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_garment_pay_rule_form" model="ir.ui.view">
+        <field name="name">garment.pay.rule.form</field>
+        <field name="model">garment.pay.rule</field>
+        <field name="arch" type="xml">
+            <form string="员工工资规则">
+                <sheet>
+                    <group>
+                        <group string="员工">
+                            <field name="employee_id" string="姓名"/>
+                            <field name="employee_code" string="员工ID"/>
+                            <field name="active" string="启用"/>
+                        </group>
+                        <group string="计算方式">
+                            <field name="pay_type" string="工资类型"/>
+                            <field name="hourly_rate" string="时薪"/>
+                            <field name="piece_rate" string="件薪"/>
+                            <field name="default_rounding" string="默认取整"/>
+                        </group>
+                    </group>
+                    <group string="扣款预留">
+                        <field name="deduction_per_late" string="迟到扣款"/>
+                        <field name="deduction_per_early_leave" string="早退扣款"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_garment_attendance_raw" model="ir.actions.act_window">
+        <field name="name">考勤数据</field>
+        <field name="res_model">garment.attendance.raw</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_garment_attendance_raw_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">还没有打卡数据</p>
+            <p>通过 WPF 本地程序读取打卡机，再调用上传 API 后，这里会显示原始考勤记录。</p>
+        </field>
+    </record>
+
+    <record id="action_garment_daily_wage" model="ir.actions.act_window">
+        <field name="name">工资计算</field>
+        <field name="res_model">garment.daily.wage</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_garment_daily_wage_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">还没有工资计算结果</p>
+            <p>上传考勤数据后，系统会根据员工工资规则和考勤规则生成每日工资。</p>
+        </field>
+    </record>
+
+    <record id="action_garment_attendance_rule" model="ir.actions.act_window">
+        <field name="name">考勤规则</field>
+        <field name="res_model">garment.attendance.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_garment_pay_rule" model="ir.actions.act_window">
+        <field name="name">工资规则</field>
+        <field name="res_model">garment.pay.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_garment_erp_root" name="服装厂ERP" sequence="20" web_icon="garment_attendance_pay,static/description/icon.png"/>
+    <menuitem id="menu_garment_employee" name="员工管理" parent="menu_garment_erp_root" action="hr.open_view_employee_list_my" sequence="10"/>
+    <menuitem id="menu_garment_attendance_data" name="考勤数据" parent="menu_garment_erp_root" action="action_garment_attendance_raw" sequence="20"/>
+    <menuitem id="menu_garment_wage_calculation" name="工资计算" parent="menu_garment_erp_root" action="action_garment_daily_wage" sequence="30"/>
+    <menuitem id="menu_garment_system_settings" name="系统设置" parent="menu_garment_erp_root" sequence="90"/>
+    <menuitem id="menu_garment_attendance_rule" name="考勤规则" parent="menu_garment_system_settings" action="action_garment_attendance_rule" sequence="10"/>
+    <menuitem id="menu_garment_pay_rule" name="工资规则" parent="menu_garment_system_settings" action="action_garment_pay_rule" sequence="20"/>
+</odoo>

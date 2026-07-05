@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="warehouse_main" model="garment.warehouse.location">
+        <field name="code">MRCK</field>
+        <field name="name">默认仓库</field>
+        <field name="is_default">1</field>
+    </record>
+    <record id="warehouse_primary" model="garment.warehouse.location">
+        <field name="code">ZCK</field>
+        <field name="name">主仓</field>
+    </record>
+    <record id="warehouse_finished" model="garment.warehouse.location">
+        <field name="code">CPCK</field>
+        <field name="name">成品仓</field>
+    </record>
+    <record id="warehouse_accessory" model="garment.warehouse.location">
+        <field name="code">FLCK</field>
+        <field name="name">辅料仓</field>
+    </record>
+    <record id="warehouse_defect" model="garment.warehouse.location">
+        <field name="code">CCPCK</field>
+        <field name="name">残次品仓</field>
+    </record>
+    <record id="inventory_item_fabric_cotton" model="garment.inventory.item">
+        <field name="sku">M-1001</field>
+        <field name="name">精梳棉布</field>
+        <field name="category">面料</field>
+        <field name="warehouse">主仓</field>
+        <field name="quantity">320</field>
+        <field name="unit_cost">18.5</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_zipper_black" model="garment.inventory.item">
+        <field name="sku">F-2001</field>
+        <field name="name">黑色拉链</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">80</field>
+        <field name="unit_cost">1.2</field>
+        <field name="status">low</field>
+    </record>
+    <record id="inventory_item_button_shell" model="garment.inventory.item">
+        <field name="sku">F-2002</field>
+        <field name="name">贝壳纽扣</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">1200</field>
+        <field name="unit_cost">0.18</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_finished_shirt" model="garment.inventory.item">
+        <field name="sku">C-3001</field>
+        <field name="name">基础款衬衫</field>
+        <field name="category">成品</field>
+        <field name="warehouse">成品仓</field>
+        <field name="quantity">45</field>
+        <field name="unit_cost">52</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_fabric_denim" model="garment.inventory.item">
+        <field name="sku">M-1002</field>
+        <field name="name">牛仔布</field>
+        <field name="category">面料</field>
+        <field name="warehouse">主仓</field>
+        <field name="quantity">260</field>
+        <field name="unit_cost">22.5</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_fabric_lining" model="garment.inventory.item">
+        <field name="sku">M-1003</field>
+        <field name="name">涤纶里布</field>
+        <field name="category">面料</field>
+        <field name="warehouse">主仓</field>
+        <field name="quantity">180</field>
+        <field name="unit_cost">9.8</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_thread_black" model="garment.inventory.item">
+        <field name="sku">F-2003</field>
+        <field name="name">黑色缝纫线</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">35</field>
+        <field name="unit_cost">3.2</field>
+        <field name="low_threshold">50</field>
+        <field name="status">low</field>
+    </record>
+    <record id="inventory_item_thread_white" model="garment.inventory.item">
+        <field name="sku">F-2004</field>
+        <field name="name">白色缝纫线</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">90</field>
+        <field name="unit_cost">3.1</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_label_wash" model="garment.inventory.item">
+        <field name="sku">F-2005</field>
+        <field name="name">洗唛</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">500</field>
+        <field name="unit_cost">0.08</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_label_brand" model="garment.inventory.item">
+        <field name="sku">F-2006</field>
+        <field name="name">主标</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">420</field>
+        <field name="unit_cost">0.12</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_finished_pants" model="garment.inventory.item">
+        <field name="sku">C-3002</field>
+        <field name="name">基础款长裤</field>
+        <field name="category">成品</field>
+        <field name="warehouse">成品仓</field>
+        <field name="quantity">30</field>
+        <field name="unit_cost">68</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="inventory_item_finished_jacket" model="garment.inventory.item">
+        <field name="sku">C-3003</field>
+        <field name="name">轻薄外套</field>
+        <field name="category">成品</field>
+        <field name="warehouse">成品仓</field>
+        <field name="quantity">18</field>
+        <field name="unit_cost">118</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="purchase_item_fabric_cotton" model="garment.purchase.item">
+        <field name="sku">M-1001</field>
+        <field name="name">精梳棉布</field>
+        <field name="category">面料</field>
+        <field name="warehouse">主仓</field>
+        <field name="quantity">320</field>
+        <field name="unit_cost">18.5</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="purchase_item_fabric_denim" model="garment.purchase.item">
+        <field name="sku">M-1002</field>
+        <field name="name">牛仔布</field>
+        <field name="category">面料</field>
+        <field name="warehouse">主仓</field>
+        <field name="quantity">260</field>
+        <field name="unit_cost">22.5</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="purchase_item_zipper_black" model="garment.purchase.item">
+        <field name="sku">F-2001</field>
+        <field name="name">黑色拉链</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">80</field>
+        <field name="unit_cost">1.2</field>
+        <field name="status">low</field>
+    </record>
+    <record id="purchase_item_button_shell" model="garment.purchase.item">
+        <field name="sku">F-2002</field>
+        <field name="name">贝壳纽扣</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">1200</field>
+        <field name="unit_cost">0.18</field>
+        <field name="status">normal</field>
+    </record>
+    <record id="purchase_item_thread_black" model="garment.purchase.item">
+        <field name="sku">F-2003</field>
+        <field name="name">黑色缝纫线</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">35</field>
+        <field name="unit_cost">3.2</field>
+        <field name="low_threshold">50</field>
+        <field name="status">low</field>
+    </record>
+    <record id="purchase_item_thread_white" model="garment.purchase.item">
+        <field name="sku">F-2004</field>
+        <field name="name">白色缝纫线</field>
+        <field name="category">辅料</field>
+        <field name="warehouse">辅料仓</field>
+        <field name="quantity">90</field>
+        <field name="unit_cost">3.1</field>
+        <field name="status">normal</field>
+    </record>
+</odoo>

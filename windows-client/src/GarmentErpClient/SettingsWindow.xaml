@@ -1,0 +1,39 @@
+<Window x:Class="GarmentErpClient.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="客户端设置"
+        Width="520"
+        Height="260"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="ERP 服务地址" FontWeight="Bold" FontSize="15"/>
+        <TextBox x:Name="ServerBaseUrlTextBox"
+                 Grid.Row="1"
+                 Margin="0,8,0,14"
+                 Height="34"
+                 VerticalContentAlignment="Center"/>
+
+        <TextBlock Grid.Row="2"
+                   Text="例如：http://127.0.0.1:8069 或 http://Mac局域网IP:8069"
+                   Foreground="#667085"/>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="取消"
+                    Width="84"
+                    Margin="0,0,10,0"
+                    Click="CancelButton_Click"/>
+            <Button Content="保存"
+                    Width="84"
+                    Click="SaveButton_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
